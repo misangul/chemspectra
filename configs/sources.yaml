@@ -1,0 +1,15 @@
+datasets:
+  - name: GNPS
+    enabled: true
+    connector: http
+    uris:
+      - "https://zenodo.org/records/15259192/files/GNPS_Drug_Library_Spectra_Drug_Analogs_Updated.mgf?download=1"  # small, open GNPS subset (MGF)
+      - "https://zenodo.org/records/15259192/files/GNPS_Drug_Library_Spectra_Drugs_and_Metabolites.mgf?download=1"  # curated GNPS drugs/metabolites (MGF)
+  - name: MoNA
+    enabled: true
+    connector: http
+    uris: []
+
+resolution_overrides:
+  GNPS: "Separated high & low"
+  MoNA: "Mixed high & low"

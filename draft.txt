@@ -1,0 +1,126 @@
+here are concrete, copy-pasteable URLs + commands to grab open spectral data that fit our pipeline (MGF/MSP), plus a ready YAML snippet you can drop into configs/sources.yaml.
+
+⸻
+
+1) GNPS (public, open) — MGF (best first)
+
+(A) GNPS Drug Library (manageable size; curated)
+	•	Zenodo record (has two MGF files):  ￼
+
+# Drugs & metabolites (≈338 MB)
+wget -c 'https://zenodo.org/records/15259192/files/GNPS_Drug_Library_Spectra_Drugs_and_Metabolites.mgf?download=1' \
+  -O data/raw/GNPS/GNPS_Drug_Library_Spectra_Drugs_and_Metabolites.mgf
+
+# Drug analogs (≈35 MB)
+wget -c 'https://zenodo.org/records/15259192/files/GNPS_Drug_Library_Spectra_Drug_Analogs_Updated.mgf?download=1' \
+  -O data/raw/GNPS/GNPS_Drug_Library_Spectra_Drug_Analogs_Updated.mgf
+
+(B) ALL GNPS (cleaned) — one big MGF (optional)
+	•	Zenodo record (contains ALL_GNPS_cleaned.mgf):  ￼
+
+# All GNPS cleaned MS/MS (≈1.7 GB — optional)
+wget -c 'https://zenodo.org/records/11193898/files/ALL_GNPS_cleaned.mgf?download=1' \
+  -O data/raw/GNPS/ALL_GNPS_cleaned.mgf
+
+FYI: GNPS’s own docs & “GNPS2 External” page explain that each library page exposes MGF/MSP/JSON downloads; you can also browse/pick smaller GNPS libraries there if you prefer.  ￼ ￼
+
+⸻
+
+2) MoNA (MassBank of North America) — MSP
+
+MoNA provides pre-built MSP exports (LC-MS/MS Positive/Negative, curated subsets, etc.) on its downloads page. The links are generated in the UI (so the direct URL changes), but the process is:
+	1.	Open Downloads, pick e.g. LC-MS/MS Positive Mode or All LC-MS/MS spectra, choose MSP, then download.  ￼
+	2.	Right-click the MSP button and copy its link if you want to script wget.
+
+If you just want a verifiable one-shot download today, there’s also an official MoNA export for MetFrag on Zenodo (different file format: .mb, not MSP — good reference, but our current parser expects MSP/MGF):  ￼
+
+# MoNA export for MetFrag (MB format; not MSP)
+wget -c 'https://zenodo.org/records/13951787/files/MoNA-export-LC-MS-MS_Spectra-20241014-0.005.mb?download=1' \
+  -O data/raw/MoNA/MoNA-export-LC-MS-MS_Spectra-20241014-0.005.mb
+
+Tip: the MoNA downloads page explicitly states exports are available in MSP; select the subset you need (e.g., LC-MS/MS Positive) and grab the MSP link from the page.  ￼
+
+⸻
+
+3) MassBank (open)
+
+MassBank’s official releases are on Zenodo (zip of records). These are MassBank record format (TXT), not MSP/MGF. You can still fetch them (for reference/extra parsing), or rely on MoNA’s “MassBank” MSP exports instead.
+	•	Latest release (2024.06):  ￼
+
+mkdir -p data/raw/MassBank
+wget -c 'https://zenodo.org/records/11487030/files/MassBank/MassBank-data-2024.06.zip?download=1' \
+  -O data/raw/MassBank/MassBank-data-2024.06.zip
+unzip -d data/raw/MassBank data/raw/MassBank/MassBank-data-2024.06.zip
+
+MassBank data & releases overview: GitHub repo and release DOIs.  ￼
+
+⸻
+
+4) MassSpecGym (benchmark; programmatic)
+
+MassSpecGym is hosted on Hugging Face Datasets. Pull it into CSV via Python (or use their helper):
+	•	Dataset card:  ￼
+	•	Helper (pip install massspecgym):  ￼
+
+# Option A: Hugging Face datasets
+pip install -q datasets
+python - <<'PY'
+from datasets import load_dataset
+ds = load_dataset("roman-bushuiev/MassSpecGym", split="train")
+ds.to_csv("data/raw/MassSpecGym/train.csv", index=False)
+PY
+
+# Option B: their helper
+pip install -q massspecgym
+python - <<'PY'
+from massspecgym.utils import load_massspecgym
+df = load_massspecgym()
+df.to_csv("data/raw/MassSpecGym/all.csv", index=False)
+PY
+
+
+⸻
+
+5) Plug these URLs into our repo config (optional)
+
+If you prefer the repo to auto-download/unpack, add the URLs into configs/sources.yaml and run the CLI.
+
+# configs/sources.yaml (snippet)
+datasets:
+  - name: GNPS
+    enabled: true
+    connector: http
+    uris:
+      - "https://zenodo.org/records/15259192/files/GNPS_Drug_Library_Spectra_Drugs_and_Metabolites.mgf?download=1"
+      - "https://zenodo.org/records/15259192/files/GNPS_Drug_Library_Spectra_Drug_Analogs_Updated.mgf?download=1"
+      # optional big file:
+      # - "https://zenodo.org/records/11193898/files/ALL_GNPS_cleaned.mgf?download=1"
+  - name: MoNA
+    enabled: true
+    connector: http
+    uris: []   # open https://mona.fiehnlab.ucdavis.edu/downloads, pick subset, copy MSP link(s) here
+  - name: MassBank
+    enabled: false   # enable only if you add a parser for MassBank TXT or convert via MoNA MSP exports
+    connector: http
+    uris:
+      - "https://zenodo.org/records/11487030/files/MassBank/MassBank-data-2024.06.zip?download=1"
+
+resolution_overrides:
+  GNPS: "Separated high & low"
+  MoNA: "Mixed high & low"
+
+Then:
+
+# (from repo root)
+python scripts/cli.py download --dataset all
+python scripts/cli.py build-unified
+python scripts/cli.py eda
+
+
+⸻
+
+Notes on scope & licenses (quick)
+	•	GNPS libraries & processed exports are openly downloadable (MGF/MSP/JSON). Use Zenodo datasets above for stable, citable links.  ￼ ￼ ￼
+	•	MoNA provides MSP exports via its Downloads UI (select a subset → MSP). The exact URL for the file is generated there (hence the “copy link” step).  ￼
+	•	MassBank official release is open, but record format ≠ MSP/MGF; use MoNA’s MassBank MSP export if you want MSP directly.  ￼ ￼
+
