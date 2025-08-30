@@ -1,0 +1,52 @@
+# Python cache/artifacts
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# Environments / local configs
+.venv/
+venv/
+.env
+.env.*
+.envrc
+.python-version
+
+# OS files
+.DS_Store
+
+# Project data (large files)
+data/raw/
+data/processed/
+reports/
+
+# Keep configs and seeded small CSVs
+!configs/
+!configs/**/*.yaml
+!data/sources/
+!data/sources/**/*.csv
+
+# Large file extensions (anywhere)
+*.mgf
+*.msp
+*.mzML
+*.mzXML
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.gz
+
+# Logs
+logs/
+*.log
+
